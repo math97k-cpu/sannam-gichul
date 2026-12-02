@@ -1,5 +1,5 @@
 ﻿// 산남 기출노트 service worker: app shell precache + cache-as-you-go for problem images
-const VER = "gichul-v8";
+const VER = "gichul-v9";
 const SHELL = ["./", "index.html", "data.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "favicon.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
