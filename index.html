@@ -787,7 +787,19 @@ addEventListener("hashchange", route);
 route();
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  addEventListener("load", () => {
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register("sw.js", {updateViaCache: "none"}).then(reg => {
+      // look for a new version whenever the app comes back to the foreground
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+    }).catch(() => {});
+    // a new version took over: reload once so the new problems show up right away
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController || reloaded) return;
+      reloaded = true; toast("새 문제가 추가되어 앱을 업데이트했어요 ✨"); setTimeout(() => location.reload(), 900);
+    });
+  });
 }
 })();
 </script>
