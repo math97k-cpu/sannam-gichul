@@ -282,6 +282,7 @@ const k = (sid,t,n) => `${sid}-${t}-${n}`;
 const setById = id => DATA.find(s => s.id === id);
 const countSet = s => { let tot=0, d=0; s.types.forEach(t => t.items.forEach(it => { tot++; if (st.done[k(s.id,t.num,it.n)]) d++; })); return {tot,d}; };
 const countType = (s,t) => { let d=0; t.items.forEach(it => { if (st.done[k(s.id,t.num,it.n)]) d++; }); return {tot:t.items.length,d}; };
+const tn = t => t.disp || t.num;   // number shown on screen (types may have been removed)
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 const ICON_BACK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
@@ -349,7 +350,7 @@ function setView(sid){
     if (u !== curUnit){ if (curUnit !== null) html += `</div>`; html += `<div class="unit">${esc(u||"")}</div><div class="typelist">`; curUnit = u; }
     const c = countType(s,t), p = Math.round(c.d/c.tot*100);
     html += `<a class="typerow" href="#/set/${s.id}/${t.num}">
-      <span class="no ${c.d===c.tot?"full":""}">${t.num}</span>
+      <span class="no ${c.d===c.tot?"full":""}">${tn(t)}</span>
       <span class="tx"><b>${esc(t.name)}</b><span>${c.tot}문항 · ${c.d}개 풀이</span></span>
       <span class="mini"><i style="width:${p}%"></i></span></a>`;
     idx++;
@@ -361,7 +362,7 @@ function setView(sid){
 function card(s, t, it, showType){
   const key = k(s.id,t.num,it.n);
   return `<article class="pcard" id="p-${key}" data-key="${key}">
-    <div class="phead"><span class="pno">${showType ? esc(s.name)+" · 유형 "+t.num+" · " : ""}${it.n}번</span><span class="psrc">${esc(it.src)}</span></div>
+    <div class="phead"><span class="pno">${showType ? esc(s.name)+" · 유형 "+tn(t)+" · " : ""}${it.n}번</span><span class="psrc">${esc(it.src)}</span></div>
     <div class="pbody"><img loading="lazy" decoding="async" src="${it.q}" alt="${esc(it.src)} 문제" data-zoom></div>
     <div class="pact">
       ${it.s ? `<button class="btn-sol" data-act="sol" aria-expanded="false">해설 보기 ${ICON_CHEV}</button>` : `<button class="btn-sol" disabled style="opacity:.5">해설 없음</button>`}
@@ -458,9 +459,9 @@ async function doPrint(){
   const btn = $("#goPrint"); btn.disabled = true; btn.textContent = "인쇄 준비 중…";
   const list = po.scope === "one" ? [pg.list[pg.idx]] : pg.list;
   const [s0, t0] = list[0];
-  const title = pg.tab === "review" ? "다시 볼 문제" : `${s0.name} · 유형 ${t0.num}. ${t0.name}`;
+  const title = pg.tab === "review" ? "다시 볼 문제" : `${s0.name} · 유형 ${tn(t0)}. ${t0.name}`;
   const head = (h, sub, name) => `<div class="ph"><div><b>${h}</b><span>${esc(sub)}</span></div>${name ? `<div class="nm">학번<i></i>이름<i></i></div>` : ""}</div>`;
-  const tag = (s,t) => pg.tab === "review" ? `<div class="pt">${esc(s.name)} · 유형 ${t.num}. ${esc(t.name)}</div>` : "";
+  const tag = (s,t) => pg.tab === "review" ? `<div class="pt">${esc(s.name)} · 유형 ${tn(t)}. ${esc(t.name)}</div>` : "";
   let html = head("산남 기출노트", title, true) + `<div class="pcols ${po.space}">` +
     list.map(([s,t,it]) => `<div class="pq">${tag(s,t)}<img src="${it.q}" alt="">${po.sol === "inline" && it.s ? `<div class="ps"><span>해설</span><img src="${it.s}" alt=""></div>` : ""}</div>`).join("") + `</div>`;
   if (po.sol === "after"){
@@ -564,7 +565,7 @@ async function buildPdfPages(list, title, onProgress){
   for (let i = 0; i < n; i++){
     const [s, t, it] = list[i];
     const pieces = [];
-    if (isReview) pieces.push({t:"tag", h:26, text:`${s.name} · 유형 ${t.num}. ${t.name}`});
+    if (isReview) pieces.push({t:"tag", h:26, text:`${s.name} · 유형 ${tn(t)}. ${t.name}`});
     const qi = await loadImg(it.q); if (qi) pieces.push({t:"img", im:qi});
     if (po.sol === "inline" && it.s){ const si = await loadImg(it.s); if (si){ pieces.push({t:"sep", h:50}); pieces.push({t:"img", im:si}); } }
     placeBlock(pieces, Math.round((po.space === "wide" ? 55 : 7) * PX));
@@ -575,7 +576,7 @@ async function buildPdfPages(list, title, onProgress){
     for (let i = 0; i < n; i++){
       const [s, t, it] = list[i]; if (!it.s) continue;
       const si = await loadImg(it.s); if (!si) continue;
-      const pieces = isReview ? [{t:"tag", h:26, text:`${s.name} · 유형 ${t.num}. ${t.name}`}, {t:"img", im:si}] : [{t:"img", im:si}];
+      const pieces = isReview ? [{t:"tag", h:26, text:`${s.name} · 유형 ${tn(t)}. ${t.name}`}, {t:"img", im:si}] : [{t:"img", im:si}];
       placeBlock(pieces, Math.round(7 * PX));
     }
   }
@@ -586,14 +587,14 @@ async function doPdf(){
   const btn = $("#goPdf"); btn.disabled = true;
   const list = po.scope === "one" ? [pg.list[pg.idx]] : pg.list;
   const [s0, t0] = list[0];
-  const title = pg.tab === "review" ? "다시 볼 문제" : `${s0.name} · 유형 ${t0.num}. ${t0.name}`;
+  const title = pg.tab === "review" ? "다시 볼 문제" : `${s0.name} · 유형 ${tn(t0)}. ${t0.name}`;
   try {
     btn.textContent = "PDF 준비 중…";
     const JsPDF = await loadJsPDF();
     const pages = await buildPdfPages(list, title, (i, n) => { btn.textContent = `PDF 만드는 중… ${i} / ${n}`; });
     const doc = new JsPDF({unit:"mm", format:"a4", compress:true});
     pages.forEach((c, i) => { if (i) doc.addPage(); doc.addImage(c, "PNG", 0, 0, 210, 297, undefined, "FAST"); });
-    const fname = (pg.tab === "review" ? "다시볼문제" : `${s0.name}_유형${t0.num}`).replace(/[\\/:*?"<>|·\s()]+/g, "_") + ".pdf";
+    const fname = (pg.tab === "review" ? "다시볼문제" : `${s0.name}_유형${tn(t0)}`).replace(/[\\/:*?"<>|·\s()]+/g, "_") + ".pdf";
     const blob = doc.output("blob");
     showPdfReady(new File([blob], fname, {type:"application/pdf"}), pages.length);
   } catch (e) {
@@ -646,7 +647,7 @@ function typeView(sid, tnum, n){
   const nt = s.types[ti+1];
   pagerView({
     list: t.items.map(it => [s,t,it]), idx, tab: "home", showType: false,
-    title: () => `유형 ${t.num}. ${t.name}`, back: backTo || `#/set/${s.id}`,
+    title: () => `유형 ${tn(t)}. ${t.name}`, back: backTo || `#/set/${s.id}`,
     hrefOf: j => `#/set/${sid}/${t.num}/${t.items[j].n}`,
     end: nt ? {label: `다음 유형으로 ${ICON_NEXT}`, href: `#/set/${sid}/${nt.num}/${nt.items[0].n}`}
             : {label: "유형 목록으로 🎉", href: `#/set/${sid}`},
@@ -710,7 +711,7 @@ function searchView(){
         const key = k(x.s.id, x.t.num, x.it.n);
         return `<a class="ritem" href="#/set/${x.s.id}/${x.t.num}/${x.it.n}">
           <span class="yr ${x.m==="수능"?"sn":""}">${x.y}<small>${x.m==="수능"?"수능":x.m+"월"}</small></span>
-          <span class="tx"><b>${x.no}번 · ${esc(x.s.name)}</b><span>유형 ${x.t.num}. ${esc(x.t.name)}</span></span>
+          <span class="tx"><b>${x.no}번 · ${esc(x.s.name)}</b><span>유형 ${tn(x.t)}. ${esc(x.t.name)}</span></span>
           ${st.done[key] ? `<span class="ok">✓ 풀었음</span>` : st.star[key] ? `<span class="ok" style="color:#E9A400">★</span>` : ""}
         </a>`; }).join("")}</div>${res.length > sLimit ? `<button class="more" data-more>더 보기 (${res.length - sLimit}문항 더)</button>` : ""}`
         : `<div class="empty"><div class="big">🔍</div>조건에 맞는 문제가 없어요.<br>이 시험의 해당 번호가 유형별 자료에 없을 수 있어요.</div>`)
